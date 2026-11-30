@@ -64,6 +64,8 @@ export interface Settings {
   bankAccounts: BankAccount[];
   pin?: PinCredential;
   pinLock?: PinAttempts;
+  lastBackupAt?: string;
+  receiptPaper?: "58" | "80" | "a4";
 }
 export type LegacySettings = Omit<Settings, "taxEnabled" | "bankAccounts"> & {
   taxEnabled?: boolean;
@@ -85,11 +87,16 @@ export interface Backup {
   categories: Category[];
   sales: Sale[];
   shifts?: Shift[];
-  settings: Omit<Settings, "qris" | "pin" | "pinLock"> & { qris?: string };
+  settings: Omit<Settings, "qris" | "pin" | "pinLock" | "lastBackupAt"> & { qris?: string };
 }
 export function withoutPin<T>(settings: T): Omit<T, "pin" | "pinLock"> {
   const { pin: _pin, pinLock: _lock, ...rest } = settings as T & { pin?: unknown; pinLock?: unknown };
   void _pin; void _lock;
+  return rest;
+}
+export function withoutBackupMetadata<T>(settings: T): Omit<T, "pin" | "pinLock" | "lastBackupAt"> {
+  const { pin: _pin, pinLock: _lock, lastBackupAt: _last, ...rest } = settings as T & { pin?: unknown; pinLock?: unknown; lastBackupAt?: unknown };
+  void _pin; void _lock; void _last;
   return rest;
 }
 export const rupiah = (n: number) =>
@@ -191,6 +198,7 @@ export function validateBackup(v: unknown): Backup {
       (typeof rate !== "number" || !Number.isFinite(rate) || rate < 0 || rate > 100),
     ) ||
     (s.taxEnabled !== undefined && typeof s.taxEnabled !== "boolean") ||
+    (s.receiptPaper !== undefined && !["58", "80", "a4"].includes(s.receiptPaper as string)) ||
     (s.qris !== undefined && !validPhoto(s.qris, true)) ||
     (s.bankAccounts !== undefined && (
       !Array.isArray(s.bankAccounts) ||
@@ -270,7 +278,7 @@ export function validateBackup(v: unknown): Backup {
   for (const list of [v.products, v.categories, v.sales, shifts])
     if (new Set(list.map((x: { id: string }) => x.id)).size !== list.length)
       throw new Error("ID duplikat dalam cadangan.");
-  const { qris, ...settings } = withoutPin(s);
+  const { qris, ...settings } = withoutBackupMetadata(s);
   return {
     ...v,
     settings: {

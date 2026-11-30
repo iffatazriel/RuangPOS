@@ -9,6 +9,7 @@ import { StatCard } from "../components/StatCard";
 import { BarChart } from "../components/BarChart";
 import { TopProducts } from "../components/TopProducts";
 import { LowStockWarning } from "../components/LowStockWarning";
+import { BackupReminder } from "../components/BackupReminder";
 
 export function Dashboard() {
   const [date, setDate] = useState(day());
@@ -43,6 +44,7 @@ export function Dashboard() {
         <span>Setiap transaksi, satu langkah lebih maju.</span>
         <span className="subtle">Semua dalam satu ruang.</span>
       </div>
+      <BackupReminder />
       <div className="stats">
         {cards.map(([label, value, Icon], i) => (
           <StatCard

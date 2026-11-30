@@ -5,6 +5,7 @@ import { lineKey, optionText } from "../lib/options";
 import { useState } from "react";
 import { receiptText, whatsAppReceiptURL } from "../lib/receipt";
 import { receiptPNG, shareReceiptPNG } from "../lib/receiptImage";
+import { ReceiptPaper } from "./ReceiptPaper";
 
 export function Receipt({
   sale: s,
@@ -20,7 +21,7 @@ export function Receipt({
   const [saving, setSaving] = useState(false);
   return (
     <Modal title="Detail transaksi" close={close}>
-      <div className="receipt">
+      <ReceiptPaper paper={settings.receiptPaper}>
         <h2>{settings.name}</h2>
         <p>
           {settings.address}
@@ -60,7 +61,7 @@ export function Receipt({
         {s.bankAccount && <p>Transfer: {s.bankAccount.bankName}<br />{s.bankAccount.accountNumber}<br />a.n. {s.bankAccount.accountHolder}</p>}
         <p>{settings.footer}</p>
         <small>RuangPOS · Kasir lokal untuk usaha Anda</small>
-      </div>
+      </ReceiptPaper>
       <button className="primary pay" onClick={() => window.print()}>
         <Printer size={17} /> Cetak struk
       </button>
