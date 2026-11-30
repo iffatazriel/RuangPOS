@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backupDate, exportBackup, shouldRemindBackup } from "./backup";
 import { withoutBackupMetadata, validateBackup } from "./logic";
 import { db, getBackup } from "./db";
@@ -10,6 +10,7 @@ vi.mock("./db", () => ({ defaults: {}, getBackup: vi.fn(), db: {
   settings: { get: vi.fn(async () => ({ name: "Warung", receiptPaper: "80" })), put: vi.fn() },
 } }));
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => vi.unstubAllGlobals());
 const now = new Date("2026-11-23T12:00:00Z");
 it("reminds only stores with sales and no backup or a backup older than three days", () => {
   expect(shouldRemindBackup(now, undefined, true)).toBe(true);
@@ -46,4 +47,39 @@ it("does not mark failed serialization or downloads as a successful backup", asy
   vi.mocked(downloadBlob).mockImplementationOnce(() => { throw new Error("download failed"); });
   await expect(exportBackup()).rejects.toThrow("download failed");
   expect(db.settings.put).not.toHaveBeenCalled();
+});
+it("silently cancels the picker without exporting or changing the backup date", async () => {
+  const picker = vi.fn().mockRejectedValue(new DOMException("Cancelled", "AbortError"));
+  vi.stubGlobal("window", { showSaveFilePicker: picker });
+  expect(await exportBackup()).toBe(false);
+  expect(picker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: expect.stringMatching(/\.json$/) }));
+  expect(getBackup).not.toHaveBeenCalled();
+  expect(downloadBlob).not.toHaveBeenCalled();
+  expect(db.settings.put).not.toHaveBeenCalled();
+});
+it("waits for the writable to close before recording a picker backup", async () => {
+  let finish!: () => void;
+  const closed = new Promise<void>(resolve => { finish = resolve; });
+  const writable = { write: vi.fn().mockResolvedValue(undefined), close: vi.fn(() => closed) };
+  vi.stubGlobal("window", { showSaveFilePicker: vi.fn().mockResolvedValue({ createWritable: async () => writable }) });
+  vi.mocked(getBackup).mockResolvedValue({ version: 1 } as Awaited<ReturnType<typeof getBackup>>);
+  const pending = exportBackup();
+  await vi.waitFor(() => expect(writable.close).toHaveBeenCalledOnce());
+  expect(writable.write).toHaveBeenCalledWith(expect.any(Blob));
+  expect(db.settings.put).not.toHaveBeenCalled();
+  finish();
+  expect(await pending).toBe(true);
+  expect(db.settings.put).toHaveBeenCalledOnce();
+  expect(downloadBlob).not.toHaveBeenCalled();
+});
+it("does not record aborted writes or failed file closes", async () => {
+  vi.mocked(getBackup).mockResolvedValue({ version: 1 } as Awaited<ReturnType<typeof getBackup>>);
+  const close = vi.fn().mockRejectedValue(new Error("Disk full"));
+  const write = vi.fn().mockRejectedValueOnce(new DOMException("Cancelled", "AbortError")).mockResolvedValue(undefined);
+  vi.stubGlobal("window", { showSaveFilePicker: vi.fn().mockResolvedValue({ createWritable: async () => ({ write, close }) }) });
+  expect(await exportBackup()).toBe(false);
+  expect(close).not.toHaveBeenCalled();
+  await expect(exportBackup()).rejects.toThrow("Disk full");
+  expect(db.settings.put).not.toHaveBeenCalled();
+  expect(downloadBlob).not.toHaveBeenCalled();
 });

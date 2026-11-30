@@ -14,11 +14,11 @@ export function BackupButton({ label = "Backup sekarang" }: { label?: string }) 
   return <div className="backup-export">
     <button disabled={busy} onClick={async () => {
       setBusy(true); setError(""); setDone(false);
-      try { await exportBackup(); setDone(true); }
+      try { setDone(await exportBackup()); }
       catch (error) { setError("Gagal backup: " + (error as Error).message); }
       finally { setBusy(false); }
     }}><Download size={17} />{busy ? "Menyiapkan cadangan…" : label}</button>
     {error && <p className="error" role="alert">{error}</p>}
-    {done && <p className="notice" role="status">Unduhan cadangan dimulai.</p>}
+    {done && <p className="notice" role="status">Cadangan berhasil diekspor.</p>}
   </div>;
 }

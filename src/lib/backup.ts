@@ -12,10 +12,31 @@ export function backupDate(lastBackupAt?: string) {
     ? new Date(lastBackupAt).toLocaleString("id-ID") : "belum pernah";
 }
 export async function exportBackup() {
-  const backup = await getBackup();
-  downloadBlob(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }), `ruangpos-${day()}.json`);
+  const filename = `ruangpos-${day()}.json`;
+  const browser = typeof window === "undefined" ? undefined : window as Window & {
+    showSaveFilePicker?: (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{
+      createWritable: () => Promise<{ write: (blob: Blob) => Promise<void>; close: () => Promise<void> }>;
+    }>;
+  };
+  try {
+    const file = await browser?.showSaveFilePicker?.({ suggestedName: filename, types: [{ description: "Cadangan JSON", accept: { "application/json": [".json"] } }] });
+    const backup = await getBackup();
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    if (file) {
+      const writable = await file.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    } else {
+      // Anchor downloads do not expose save-dialog cancellation.
+      downloadBlob(blob, filename);
+    }
+  } catch (error) {
+    if (error && typeof error === "object" && "name" in error && error.name === "AbortError") return false;
+    throw error;
+  }
   await db.transaction("rw", db.settings, async () => {
     const current = (await db.settings.get("store")) ?? defaults;
     await db.settings.put({ ...current, id: "store", lastBackupAt: new Date().toISOString() });
   });
+  return true;
 }
