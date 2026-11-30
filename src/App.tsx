@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router";
 import { DataProvider, useData } from "./hooks/useData";
 import { useInactivityLock } from "./hooks/useInactivityLock";
@@ -10,6 +10,7 @@ import { Kasir } from "./pages/Kasir";
 import { Produk } from "./pages/Produk";
 import { Transaksi } from "./pages/Transaksi";
 import { Pengaturan } from "./pages/Pengaturan";
+import { storageInfo } from "./lib/storage";
 
 export default function App() {
   return <DataProvider><GuardedApp /></DataProvider>;
@@ -17,6 +18,8 @@ export default function App() {
 function GuardedApp() {
   const { settings } = useData();
   const [unlocked, setUnlocked] = useState(false);
+  const hasPin = !!settings.pin;
+  useEffect(() => { if (unlocked && hasPin) void storageInfo(true); }, [unlocked, hasPin]);
   const navigate = useNavigate();
   const location = useLocation();
   const lock = useCallback(() => { setUnlocked(false); navigate("/", { replace: true }); }, [navigate]);

@@ -5,6 +5,7 @@ import { rupiah } from "../lib/logic";
 import { voidsAfterClose } from "../lib/shifts";
 import { Modal } from "./Modal";
 import { Difference } from "./ShiftControls";
+import { ReceiptPaper } from "./ReceiptPaper";
 
 export function ShiftHistory() {
   const { shifts, sales, settings } = useData();
@@ -22,7 +23,7 @@ export function ShiftHistory() {
     </table></div>
     {!shifts.length && <p className="no-data">Belum ada shift. Buka shift di Kasir untuk mulai berjualan.</p>}
     {shift && createPortal(<Modal title="Detail shift" close={() => setDetail(null)}>
-      <div className="receipt">
+      <ReceiptPaper paper={settings.receiptPaper}>
         <h2>{settings.name}</h2><p>Laporan shift #{shift.id.slice(0, 8).toUpperCase()}</p>
         <p>Kasir: {shift.cashierName || "—"}<br />Dibuka: {new Date(shift.openedAt).toLocaleString("id-ID")}<br />Ditutup: {shift.closedAt ? new Date(shift.closedAt).toLocaleString("id-ID") : "Masih terbuka"}</p>
         <hr /><p className="receipt-row"><span>Modal awal</span><b>{rupiah(shift.openingCash)}</b></p>
@@ -37,7 +38,7 @@ export function ShiftHistory() {
         </> : <p>Ringkasan final tersedia setelah shift ditutup.</p>}
         {after.length > 0 && <p className="notice" role="status">Ada {after.length} transaksi dibatalkan setelah shift ditutup ({after.map(s => `#${s.id.slice(0, 8)}`).join(", ")}). Snapshot di atas tetap; riwayat transaksi dan ringkasan penjualan mengikuti pembatalan.</p>}
         {shift.note && <p>Catatan: {shift.note}</p>}
-      </div>
+      </ReceiptPaper>
       <button className="primary pay" onClick={() => window.print()}>Cetak laporan shift</button>
     </Modal>, document.body)}
   </section>;

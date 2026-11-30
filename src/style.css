@@ -1905,6 +1905,10 @@ label textarea {
   body {
     background: white;
     color: black;
+    min-width: 0;
+  }
+  html {
+    scrollbar-gutter: auto;
   }
   .topbar,
   .bottom-nav,
@@ -1915,7 +1919,8 @@ label textarea {
   main > .panel,
   main > .settings-grid,
   .modal > .section-heading,
-  .modal > .pay {
+  .modal > .pay,
+  .receipt-tools {
     display: none !important;
   }
   .app,
@@ -1931,15 +1936,14 @@ label textarea {
     padding: 0;
   }
   .modal-backdrop {
-    position: absolute;
-    inset: 0;
+    position: static;
+    inset: auto;
     display: block;
     padding: 0;
     background: white;
     backdrop-filter: none;
   }
   .modal {
-    width: 80mm;
     max-height: none;
     overflow: visible;
     padding: 0;
@@ -1949,19 +1953,36 @@ label textarea {
     background: white;
   }
   .receipt {
-    padding: 5mm 3mm;
-    font-size: 10px;
+    padding: 3mm 0;
+    margin: 0 auto;
+    max-width: 180mm;
+    font-family: monospace;
+    font-size: 11px;
     border: 0;
     border-radius: 0;
-    width: 100%;
     background: white;
+    overflow-wrap: anywhere;
+  }
+  .receipt, .receipt * {
+    color: black !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .receipt > p { margin: 2mm 0; line-height: 1.35; }
+  .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2mm; }
+  .receipt-row > span { min-width: 0; }
+  .receipt-row > b { min-width: 0; max-width: 28mm; text-align: right; white-space: normal; }
+  .receipt .line-options { padding-left: 2mm; font-size: 10px; line-height: 1.3; }
+  .receipt small { font-size: 10px; }
+  .receipt hr { border-top: 1px dashed black; margin: 3mm 0; }
+  .receipt .shift-difference { border: 1px dashed black; border-radius: 0; padding: 2mm; }
+  .receipt[data-paper="a4"] {
+    font-size: 13px;
   }
   .receipt h2 {
-    font-size: 17px;
-  }
-  @page {
-    size: 80mm auto;
-    margin: 0;
+    font-size: 14px;
+    line-height: 1.3;
   }
 }
 .loading-screen {
@@ -1976,6 +1997,8 @@ label textarea {
 }
 .shift-control, .shift-history { margin-bottom: 24px; }
 .receipt-tools { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+.backup-reminder { margin-bottom: 24px; border-color: var(--accent); }
+.backup-export .error, .backup-export .notice { margin: 8px 0 0; max-width: 320px; }
 .stock-report, .stock-warning { margin-top: 24px; }
 .stock-filters { margin-bottom: 14px; }
 .stock-warning ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; max-height: 300px; overflow: auto; }

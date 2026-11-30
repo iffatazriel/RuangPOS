@@ -4,6 +4,7 @@ import { openShift, closeShift } from "../lib/db";
 import { rupiah, type Sale } from "../lib/logic";
 import { summarizeShift, type Shift } from "../lib/shifts";
 import { Modal } from "./Modal";
+import { BackupButton, LastBackup } from "./BackupButton";
 
 export function ShiftControls({ allowOpen = true }: { allowOpen?: boolean }) {
   const { shifts, sales } = useData();
@@ -13,6 +14,10 @@ export function ShiftControls({ allowOpen = true }: { allowOpen?: boolean }) {
   const [closing, setClosing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [closed, setClosed] = useState(false);
+  if (closed) return <section className="panel shift-control" aria-label="Shift selesai">
+    <h2>Shift berhasil ditutup</h2><LastBackup /><div className="actions"><BackupButton /><button onClick={() => setClosed(false)}>Selesai</button></div>
+  </section>;
   if (!shift && !allowOpen) return null;
   return <section className="panel shift-control">
     {shift ? <div className="section-heading">
@@ -33,10 +38,10 @@ export function ShiftControls({ allowOpen = true }: { allowOpen?: boolean }) {
       </form>
       {error && <p className="error" role="alert">{error}</p>}
     </>}
-    {shift && closing === shift.id && <CloseShiftDialog shift={shift} sales={sales} close={() => setClosing(null)} />}
+    {shift && closing === shift.id && <CloseShiftDialog shift={shift} sales={sales} close={() => setClosing(null)} saved={() => { setClosing(null); setClosed(true); }} />}
   </section>;
 }
-function CloseShiftDialog({ shift, sales, close }: { shift: Shift; sales: Sale[]; close: () => void }) {
+function CloseShiftDialog({ shift, sales, close, saved }: { shift: Shift; sales: Sale[]; close: () => void; saved: () => void }) {
   const [counted, setCounted] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +52,7 @@ function CloseShiftDialog({ shift, sales, close }: { shift: Shift; sales: Sale[]
   return <Modal title="Tutup shift" close={() => { if (!busy) close(); }}>
     <form className="form-grid" onSubmit={async e => {
       e.preventDefault(); if (!valid) return; setBusy(true); setError("");
-      try { await closeShift(shift.id, amount, note); close(); }
+      try { await closeShift(shift.id, amount, note); saved(); }
       catch (error) { setError((error as Error).message); }
       finally { setBusy(false); }
     }}>

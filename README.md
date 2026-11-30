@@ -52,7 +52,7 @@ Semua gambar di bawah menggunakan **data contoh**, bukan data usaha sungguhan. K
   </tr>
 </table>
 
-Juga tersedia: pengelolaan rekening dan gambar QRIS, riwayat transaksi dengan pencarian nama pembeli, pembatalan transaksi, backup/impor JSON termasuk gambar/shift/varian, data contoh 30 hari, dan instalasi PWA.
+Juga tersedia: pengelolaan rekening dan gambar QRIS, riwayat transaksi dengan pencarian nama pembeli, pembatalan transaksi, backup/impor JSON termasuk gambar/shift/varian, data contoh 30 hari, dan instalasi PWA. Struk dan laporan shift mendukung kertas **58 mm (default), 80 mm, atau A4/normal**; pilih di Pengaturan sebelum mencetak.
 
 <details>
 <summary><strong>Galeri tampilan — desktop & ponsel</strong></summary>
@@ -158,6 +158,9 @@ docker run --rm -p 8080:80 ruangpos
 Buka `http://localhost:8080`. Image menggunakan build Node dan Nginx dengan SPA fallback. Untuk akses non-lokal, gunakan reverse proxy HTTPS. Container tidak menjadi tempat penyimpanan transaksi; backup tetap dilakukan dari browser pengguna.
 
 ## Privasi & data
+
+- **Penyimpanan permanen:** setelah PIN dibuka, RuangPOS meminta izin penyimpanan permanen jika browser mendukungnya. Lihat status dan pemakaian/kuota di Pengaturan → Penyimpanan. Izin dapat ditolak; instal sebagai PWA atau gunakan rutin untuk membantu browser memberikannya. Ini tidak melindungi dari penghapusan data browser secara manual.
+- **Pengingat backup:** Ringkasan mengingatkan setelah ada transaksi jika belum pernah backup atau backup terakhir lebih dari 3 hari; pengingat bisa ditutup sampai besok. Setelah tutup shift juga tersedia tombol backup. Waktu backup terakhir hanya disimpan lokal, tidak disertakan dalam cadangan. Tetap simpan berkas JSON di tempat aman.
 
 - **IndexedDB lokal:** produk, gambar, transaksi, shift, dan pengaturan tersimpan di browser/perangkat itu. Setiap browser dan origin memiliki data terpisah; belum ada sinkronisasi cloud.
 - **PIN bukan enkripsi:** disimpan sebagai hash SHA-256 dengan salt acak, tetapi hanya mengunci antarmuka. Orang yang menguasai perangkat atau devtools dapat mengakses data lokal. Reload/tab baru meminta PIN lagi.

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useData } from "../hooks/useData";
 import { ShoppingBag, X, Download, Upload, Sprout, Trash2 } from "lucide-react";
-import { db, defaults, seed, getBackup, replaceData, resetAllData } from "../lib/db";
-import { day, PPN_RATE, validateBackup, type Settings } from "../lib/logic";
+import { db, defaults, seed, replaceData, resetAllData } from "../lib/db";
+import { PPN_RATE, validateBackup, type Settings } from "../lib/logic";
 import { Title } from "../components/Title";
 import { PaymentSettings } from "../components/PaymentSettings";
 import { PinSettings } from "../components/PinSettings";
 import { About } from "../components/About";
+import { StorageSettings } from "../components/StorageSettings";
+import { BackupButton, LastBackup } from "../components/BackupButton";
 
 export function Pengaturan() {
   const { settings } = useData();
@@ -15,17 +17,6 @@ export function Pengaturan() {
   const s = form ?? settings ?? defaults;
   const change = (key: keyof Settings, value: string | boolean) =>
     setForm({ ...s, [key]: value });
-  async function exportData() {
-    const b = await getBackup();
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(b, null, 2)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ruangpos-${day()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
   async function importData(file: File) {
     try {
       const b = validateBackup(JSON.parse(await file.text()));
@@ -58,8 +49,8 @@ export function Pengaturan() {
               e.preventDefault();
               await db.transaction("rw", db.settings, async () => {
                 const current = (await db.settings.get("store")) ?? defaults;
-                const { name, address, phone, footer, taxEnabled } = s;
-                await db.settings.put({ ...current, name, address, phone, footer, taxEnabled, id: "store" });
+                const { name, address, phone, footer, taxEnabled, receiptPaper } = s;
+                await db.settings.put({ ...current, name, address, phone, footer, taxEnabled, receiptPaper, id: "store" });
               });
               setForm(null);
               setMessage("Pengaturan berhasil disimpan.");
@@ -90,12 +81,18 @@ export function Pengaturan() {
               />
               Aktifkan PPN {PPN_RATE}%
             </label>
+            <label>Lebar kertas struk
+              <select value={s.receiptPaper ?? "58"} onChange={e => change("receiptPaper", e.target.value)}>
+                <option value="58">58 mm</option><option value="80">80 mm</option><option value="a4">A4 / normal</option>
+              </select>
+            </label>
             <button className="primary">Simpan pengaturan</button>
           </form>
         </section>
         <div className="settings-side">
           <PaymentSettings settings={settings ?? defaults} />
           <PinSettings />
+          <StorageSettings />
           <About />
           <section className="panel">
             <div className="section-heading">
@@ -110,9 +107,7 @@ export function Pengaturan() {
               dapat menghilangkan data usaha. Lakukan backup secara berkala.
             </p>
             <div className="backup-actions">
-              <button onClick={() => void exportData()}>
-                <Download size={17} /> Ekspor cadangan JSON
-              </button>
+              <BackupButton label="Ekspor cadangan JSON" />
               <label className="file-button">
                 <Upload size={17} /> Impor cadangan JSON
                 <input
@@ -126,6 +121,7 @@ export function Pengaturan() {
                 />
               </label>
             </div>
+            <LastBackup />
           </section>
           <section className="panel">
             <h2>Mulai menjelajah</h2>

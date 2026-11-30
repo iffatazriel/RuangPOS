@@ -4,7 +4,7 @@ import {
   totals,
   stockAfterVoid,
   migrateSettings,
-  withoutPin,
+  withoutBackupMetadata,
   type Product,
   type Category,
   type Sale,
@@ -21,6 +21,7 @@ export const defaults: Settings = {
   footer: "Terima kasih, sampai jumpa kembali!",
   taxEnabled: false,
   bankAccounts: [],
+  receiptPaper: "58",
 };
 const db = new Dexie("ruangpos") as Dexie & {
   products: EntityTable<Product, "id">;
@@ -141,7 +142,7 @@ export async function getBackup(): Promise<Backup> {
     ...snapshot,
     version: 1,
     settings: {
-      ...withoutPin(snapshot.settings),
+      ...withoutBackupMetadata(snapshot.settings),
       qris: snapshot.settings.qris
         ? await photoDataURL(snapshot.settings.qris)
         : undefined,
@@ -167,13 +168,14 @@ export async function replaceData(b: Backup) {
     await db.categories.bulkPut(b.categories);
     await db.sales.bulkPut(b.sales);
     await db.shifts.bulkPut(b.shifts ?? []);
-    const { qris, ...settings } = withoutPin(b.settings);
+    const { qris, ...settings } = withoutBackupMetadata(b.settings);
     await db.settings.put({
       ...migrateSettings(settings),
       ...(qris ? { qris: photoBlob(qris) } : {}),
       id: "store",
       pin: current?.pin,
       pinLock: current?.pinLock,
+      lastBackupAt: current?.lastBackupAt,
     });
   });
 }
