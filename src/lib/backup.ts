@@ -18,8 +18,16 @@ export async function exportBackup() {
       createWritable: () => Promise<{ write: (blob: Blob) => Promise<void>; close: () => Promise<void> }>;
     }>;
   };
+  const isAbort = (error: unknown) => !!error && typeof error === "object" && "name" in error && error.name === "AbortError";
+  let file;
   try {
-    const file = await browser?.showSaveFilePicker?.({ suggestedName: filename, types: [{ description: "Cadangan JSON", accept: { "application/json": [".json"] } }] });
+    file = await browser?.showSaveFilePicker?.({ suggestedName: filename, types: [{ description: "Cadangan JSON", accept: { "application/json": [".json"] } }] });
+  } catch (error) {
+    if (isAbort(error)) return false;
+    // Picker blocked (e.g. site file-editing permission denied): fall back to a normal download.
+    file = undefined;
+  }
+  try {
     const backup = await getBackup();
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     if (file) {
@@ -31,7 +39,7 @@ export async function exportBackup() {
       downloadBlob(blob, filename);
     }
   } catch (error) {
-    if (error && typeof error === "object" && "name" in error && error.name === "AbortError") return false;
+    if (isAbort(error)) return false;
     throw error;
   }
   await db.transaction("rw", db.settings, async () => {

@@ -83,3 +83,10 @@ it("does not record aborted writes or failed file closes", async () => {
   expect(db.settings.put).not.toHaveBeenCalled();
   expect(downloadBlob).not.toHaveBeenCalled();
 });
+it("falls back to a normal download when the picker is blocked", async () => {
+  vi.mocked(getBackup).mockResolvedValue({ version: 1 } as Awaited<ReturnType<typeof getBackup>>);
+  vi.stubGlobal("window", { showSaveFilePicker: vi.fn().mockRejectedValue(new DOMException("Blocked", "SecurityError")) });
+  expect(await exportBackup()).toBe(true);
+  expect(downloadBlob).toHaveBeenCalledOnce();
+  expect(db.settings.put).toHaveBeenCalledOnce();
+});
